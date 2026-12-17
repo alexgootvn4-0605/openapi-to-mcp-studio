@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAPI / Swagger → Production MCP Server Studio</title>
+  <meta name="description" content="100% client-side OpenAPI 3.x &amp; Swagger to TypeScript MCP Server generator. Build @modelcontextprotocol/sdk, Cloudflare Workers Streamable HTTP, and Claude Desktop configs in-browser." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="./favicon.svg" alt="OpenAPI to MCP Studio Logo" />
+        <div>
+          <h1 class="brand-title">
+            OpenAPI / Swagger → Production MCP Server Studio
+            <span class="pill pill-emerald">100% Client-Side</span>
+          </h1>
+          <p class="brand-sub">Generate runnable TypeScript <code>@modelcontextprotocol/sdk</code> + Cloudflare Workers Streamable HTTP + Claude Desktop configs locally in your browser.</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="btn btn-sm" href="https://alexgootvn4-0605.github.io/dev-intel-hub/" target="_blank" rel="noopener noreferrer">DevIntel Hub</a>
+        <button id="openProModalBtn" type="button" class="btn btn-sm btn-pro">Unlock Pro Pack</button>
+        <a class="btn btn-sm btn-primary" href="mailto:alexgootvn4@gmail.com?subject=Done-For-You%20Cloudflare%20MCP%20Setup%20(%241%2C500)">$1,500 DFY Setup</a>
+      </div>
+    </header>
+
+    <section class="preset-bar" aria-label="OpenAPI Presets">
+      <div class="preset-group">
+        <span class="preset-label">Live Presets:</span>
+        <button type="button" class="btn btn-sm preset-btn active" data-preset="stripe">Stripe Payments API</button>
+        <button type="button" class="btn btn-sm preset-btn" data-preset="github">GitHub REST API</button>
+        <button type="button" class="btn btn-sm preset-btn" data-preset="shopify">Shopify Admin/Storefront API</button>
+        <button type="button" class="btn btn-sm preset-btn" data-preset="yamlSample">YAML Spec Demo</button>
+      </div>
+      <div class="preset-group">
+        <span id="specSummaryPill" class="pill pill-cyan">Loading...</span>
+        <label class="btn btn-sm" for="fileUploadInput">
+          Import JSON/YAML
+          <input id="fileUploadInput" type="file" accept=".json,.yaml,.yml,application/json,text/yaml" hidden />
+        </label>
+      </div>
+    </section>
+
+    <main class="workbench">
+      <!-- Left: Spec Input -->
+      <section class="panel" aria-label="OpenAPI Specification Input">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            1. OpenAPI 3.x / YAML Spec
+            <span id="formatBadge" class="pill">JSON</span>
+          </h2>
+          <div class="panel-actions">
+            <button id="formatJsonBtn" type="button" class="btn btn-sm">Prettify JSON</button>
+            <button id="clearSpecBtn" type="button" class="btn btn-sm">Clear</button>
+          </div>
+        </div>
+
+        <textarea
+          id="specInput"
+          class="spec-textarea"
+          spellcheck="false"
+          aria-label="Paste OpenAPI 3.x JSON or YAML specification"
+          placeholder="Paste OpenAPI 3.x JSON or minimal YAML here..."
+        ></textarea>
+
+        <div class="override-grid">
+          <label class="field-label">
+            Base URL Override
+            <input id="baseUrlInput" type="text" class="text-input" placeholder="https://api.example.com" />
+          </label>
+          <label class="field-label">
+            Auth Env Variable
+            <input id="envVarInput" type="text" class="text-input" placeholder="STRIPE_API_KEY" />
+          </label>
+        </div>
+
+        <div id="parseStatusBar" class="status-bar status-ok">
+          <span id="parseStatusText">Ready</span>
+          <span id="parseEndpointCount">0 endpoints</span>
+        </div>
+      </section>
+
+      <!-- Middle: Endpoint Selection & Free Tier Gate -->
+      <section class="panel" aria-label="Endpoint Selection">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            2. Select MCP Tools
+            <span id="tierCounterPill" class="pill pill-emerald">0 / 3 Free</span>
+          </h2>
+          <div class="panel-actions">
+            <button id="selectFirst3Btn" type="button" class="btn btn-sm">First 3 (Free)</button>
+            <button id="selectAllProBtn" type="button" class="btn btn-sm btn-pro">All (Pro)</button>
+          </div>
+        </div>
+
+        <div class="endpoint-controls">
+          <input
+            id="endpointSearchInput"
+            type="search"
+            class="text-input"
+            placeholder="Filter endpoints by path, method, or tool_name..."
+            aria-label="Filter endpoints"
+          />
+          <div class="endpoint-quick-row">
+            <span style="font-size:0.74rem; color:var(--text-muted);">
+              Free tier generates up to <strong>3 endpoints</strong> per MCP server.
+            </span>
+            <button id="clearSelectionBtn" type="button" class="btn btn-sm">Deselect All</button>
+          </div>
+        </div>
+
+        <div id="endpointList" class="endpoint-list" role="list"></div>
+      </section>
+
+      <!-- Right: Generated TypeScript MCP Files -->
+      <section class="panel" aria-label="Generated Production MCP Server">
+        <div class="panel-header">
+          <h2 class="panel-title">3. Generated MCP Server</h2>
+          <div class="panel-actions">
+            <button id="copyFileBtn" type="button" class="btn btn-sm">Copy File</button>
+            <button id="downloadFileBtn" type="button" class="btn btn-sm">Save File</button>
+            <button id="copyBundleBtn" type="button" class="btn btn-sm">Copy Bundle</button>
+            <button id="downloadBundleBtn" type="button" class="btn btn-sm btn-primary">Download JSON Bundle</button>
+          </div>
+        </div>
+
+        <div id="fileTabs" class="file-tabs" role="tablist">
+          <button type="button" class="file-tab active" data-file="src/index.ts" role="tab">src/index.ts</button>
+          <button type="button" class="file-tab" data-file="package.json" role="tab">package.json</button>
+          <button type="button" class="file-tab" data-file="wrangler.toml" role="tab">wrangler.toml</button>
+          <button type="button" class="file-tab" data-file="claude_desktop_config.json" role="tab">claude_desktop_config.json</button>
+          <button type="button" class="file-tab" data-file="tsconfig.json" role="tab">tsconfig.json</button>
+        </div>
+
+        <pre id="codePreview" class="code-viewer" tabindex="0"><code></code></pre>
+      </section>
+    </main>
+
+    <section class="pro-strip" aria-label="Open-Core Pro Pack and Done-For-You Service">
+      <div>
+        <h2>Ship Multi-Endpoint Enterprise MCP Servers in Minutes</h2>
+        <p>
+          Free tier includes full in-browser TypeScript generation for up to 3 endpoints + JSON bundle export.
+          Need <strong>unlimited endpoints</strong>, <strong>OAuth2/JWT/HMAC request signing</strong>, and
+          <strong>Cloudflare KV / Durable Object rate-limiting middleware</strong>? Upgrade with the Pro Pack or book a turnkey deployment.
+        </p>
+      </div>
+      <div class="pro-cta-col">
+        <div class="cta-row">
+          <a class="btn btn-pro" href="https://payhip.com/DevIntelStore" target="_blank" rel="noopener noreferrer">Get Pro Pack on Payhip</a>
+          <a class="btn" href="https://gootventure.gumroad.com/l/oaw" target="_blank" rel="noopener noreferrer">Get Pro Pack on Gumroad</a>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="mailto:alexgootvn4@gmail.com?subject=Done-For-You%20Cloudflare%20MCP%20Setup%20(%241%2C500)">Book $1,500 Done-For-You Cloudflare MCP Setup</a>
+          <a class="btn" href="https://alexgootvn4-0605.github.io/dev-intel-hub/" target="_blank" rel="noopener noreferrer">Explore DevIntel Hub</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pro Upsell Modal -->
+  <div id="proModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="pill pill-amber">Free Tier Cap Reached (3 / 3 Endpoints)</span>
+          <h3 id="proModalTitle" style="margin-top:8px;">Unlock Unlimited Endpoints &amp; Enterprise Auth</h3>
+        </div>
+        <button id="closeProModalBtn" type="button" class="btn btn-sm" aria-label="Close modal">✕</button>
+      </div>
+
+      <p id="proModalReason" style="margin:0; font-size:0.86rem; color:var(--text-muted); line-height:1.5;">
+        The free in-browser studio generates up to 3 endpoints per MCP server. Upgrade to the Pro Pack to generate full API catalogs with production auth and rate-limiting templates.
+      </p>
+
+      <ul class="modal-list">
+        <li><strong>Unlimited Endpoints:</strong> Compile 50–500+ OpenAPI paths into modular MCP tool groups.</li>
+        <li><strong>Enterprise Auth Templates:</strong> OAuth2 client credentials, JWT refresh, and HMAC webhook/request signing.</li>
+        <li><strong>Cloudflare Rate Limiting:</strong> Edge KV &amp; Durable Object token-bucket throttling + structured audit logs.</li>
+        <li><strong>Multi-Transport Boilerplate:</strong> Production Wrangler CI/CD + Claude Desktop / Cursor / Antigravity bundles.</li>
+      </ul>
+
+      <div class="cta-row">
+        <a class="btn btn-pro" href="https://payhip.com/DevIntelStore" target="_blank" rel="noopener noreferrer">Unlock on Payhip</a>
+        <a class="btn" href="https://gootventure.gumroad.com/l/oaw" target="_blank" rel="noopener noreferrer">Unlock on Gumroad</a>
+      </div>
+
+      <div class="dfy-box">
+        <strong>Need a turnkey deployment?</strong> Book our <strong>$1,500 Done-For-You Cloudflare MCP Setup</strong> (custom OpenAPI wrapping, OAuth2/mTLS, edge deployment &amp; Claude/Cursor testing):
+        <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap;">
+          <a href="mailto:alexgootvn4@gmail.com?subject=Done-For-You%20Cloudflare%20MCP%20Setup%20(%241%2C500)">alexgootvn4@gmail.com</a>
+          <span>•</span>
+          <a href="https://alexgootvn4-0605.github.io/dev-intel-hub/" target="_blank" rel="noopener noreferrer">DevIntel Hub</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

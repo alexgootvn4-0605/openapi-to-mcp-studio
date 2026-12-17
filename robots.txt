@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alexgootvn4-0605.github.io/openapi-to-mcp-studio/sitemap.xml
